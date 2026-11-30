@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const C = typeof module !== 'undefined' && module.exports ? require('../core.js') : window.Core;
+  if (typeof module !== 'undefined' && module.exports) require('../gen.js');
   const { Fr, L, iv, frPow } = C;
 
   const opTex = { '<': '<', '<=': '\\le ', '>': '>', '>=': '\\ge ' };
@@ -163,13 +164,164 @@
     }
   };
 
+  /* ================= ЛОГАРИФМИЧЕСКИЕ УРАВНЕНИЯ ================= */
+  const G = C.gen;
+  const { K, X, add, sub, mul, pow, log, rel, same: same2, join: join2, SOLVE_R } = G;
+  const SOLVE_EQ = SOLVE_R;
+  const linX = (a, c) => { const t = a === 1 ? X : a === -1 ? G.neg(X) : a > 0 ? mul(K(a), X) : G.neg(mul(K(-a), X)); return c === 0 ? t : add(t, K(c)); };
+  const isSq = n => n >= 0 && Math.sqrt(n) === Math.floor(Math.sqrt(n));
+  const logBases = [new Fr(2), new Fr(3), new Fr(5), new Fr(10), new Fr(1, 2), new Fr(1, 3)];
+  const answerRoots = roots => [{ label: 'x \\in', type: 'nums', ans: roots }];
+  const BAREM_EQ = [
+    { pts: 2, t: L('Condițiile de existență', 'ОДЗ', 'Domain') },
+    { pts: 3, t: L('Reducerea la o ecuație algebrică', 'Приведение к алгебраическому уравнению', 'Reduction to an algebraic equation') },
+    { pts: 3, t: L('Rezolvarea și selectarea rădăcinilor', 'Решение и отбор корней', 'Solving and choosing the roots') }
+  ];
+  const par = v => (v < 0 ? '(' + v + ')' : String(v));
+
+  /* log_b(ax+c) = k */
+  const famEqLin = {
+    id: 'logeq-lin', lvl: 1, exam: false,
+    gen(r) {
+      const b = r.pick(logBases), a = r.nz(-3, 3), c = r.int(-4, 4), k = r.int(-2, 3);
+      const t = frPow(b, k);
+      const x = t.sub(c).div(a);
+      const e = log(b, linX(a, c));
+      return {
+        sig: 'leq:' + e.t + k,
+        text: join2(SOLVE_EQ, same2('$' + rel(e, '=', k) + '$.')),
+        fields: answerRoots([x]),
+        hint: L('Condiție: argumentul este pozitiv. Apoi $\\log_a u=k\\iff u=a^k$.', 'Условие: аргумент положителен. Затем $\\log_a u=k\\iff u=a^k$.', 'Condition: the argument is positive. Then $\\log_a u=k\\iff u=a^k$.'),
+        sol: [
+          same2('$' + linX(a, c).t + '>0$.'),
+          same2('$' + linX(a, c).t + '=' + baseTex(b) + '^{' + k + '}=' + t.tex() + '$.'),
+          same2('$x=' + x.tex() + '$.')
+        ],
+        barem: [{ pts: 1, t: BAREM_EQ[0].t }, { pts: 2, t: L('Trecerea la argument $=a^k$', 'Переход к аргументу $=a^k$', 'Passing to argument $=a^k$') }, { pts: 2, t: L('Soluția și verificarea', 'Решение и проверка', 'Solution and check') }],
+        res: xx => e.f(xx) - k, scan: [x.num() - 15, x.num() + 15], step: 0.005
+      };
+    }
+  };
+
+  /* log_b(x−p) + log_b(x−q) = k: один из двух корней — посторонний */
+  const famEqSum = {
+    id: 'logeq-sum', lvl: 2, exam: false,
+    gen(r) {
+      for (;;) {
+        const b = r.pick([new Fr(2), new Fr(3), new Fr(5)]), p = r.int(-3, 3), q = r.int(-3, 3), k = r.int(1, 3);
+        if (p === q) continue;
+        const bk = frPow(b, k).num();
+        const D = (p - q) * (p - q) + 4 * bk;
+        if (!isSq(D)) continue;
+        const s = Math.sqrt(D);
+        const rp = new Fr(p + q + s, 2), rm = new Fr(p + q - s, 2);
+        const e = add(log(b, sub(X, p)), log(b, sub(X, q)));
+        const m = Math.max(p, q);
+        const sm = -(p + q), pr = p * q - bk;
+        const quad = 'x^2' + (sm === 0 ? '' : (sm < 0 ? '' : '+') + sm + 'x') + (pr === 0 ? '' : (pr < 0 ? '' : '+') + pr);
+        return {
+          sig: 'lsum:' + e.t + k,
+          text: join2(SOLVE_EQ, same2('$' + rel(e, '=', k) + '$.')),
+          fields: answerRoots([rp]),
+          hint: L('Domeniul: $x>' + m + '$. Folosiți $\\log_a u+\\log_a v=\\log_a(uv)$ și eliminați rădăcina străină.', 'ОДЗ: $x>' + m + '$. Используйте $\\log_a u+\\log_a v=\\log_a(uv)$ и отбросьте посторонний корень.', 'Domain: $x>' + m + '$. Use $\\log_a u+\\log_a v=\\log_a(uv)$ and discard the extraneous root.'),
+          sol: [
+            same2('$x-' + par(p) + '>0,\\ x-' + par(q) + '>0\\Rightarrow x>' + m + '$.'),
+            same2('$\\log_{' + baseTex(b) + '}\\big((x-' + par(p) + ')(x-' + par(q) + ')\\big)=' + k + '\\Rightarrow ' + quad + '=0$.'),
+            same2('$x_1=' + rp.tex() + ',\\ x_2=' + rm.tex() + '$.'),
+            L('Doar $x_1>' + m + '$ convine.', 'Условию $x>' + m + '$ удовлетворяет только $x_1$.', 'Only $x_1>' + m + '$ is valid.')
+          ],
+          barem: BAREM_EQ,
+          res: xx => e.f(xx) - k, scan: [-10, 30], step: 0.002
+        };
+      }
+    }
+  };
+
+  /* log_b(x²−c) = log_b(mx) */
+  const famEqSame = {
+    id: 'logeq-same', lvl: 2, exam: false,
+    gen(r) {
+      const b = r.pick([new Fr(2), new Fr(3), new Fr(5), new Fr(1, 2)]);
+      const r1 = r.int(2, 6), r2 = -r.int(1, r1 - 1);
+      const m = r1 + r2, c = -r1 * r2;
+      const lhs = log(b, sub(pow(X, 2), c)), rhs = log(b, m === 1 ? X : mul(K(m), X));
+      const mx = (m === 1 ? '' : m) + 'x';
+      return {
+        sig: 'lsame:' + lhs.t + rhs.t,
+        text: join2(SOLVE_EQ, same2('$' + rel(lhs, '=', rhs) + '$.')),
+        fields: answerRoots([new Fr(r1)]),
+        hint: L('Egalați argumentele, dar verificați domeniul: ambele argumente trebuie să fie pozitive.', 'Приравняйте аргументы, но проверьте ОДЗ: оба аргумента должны быть положительны.', 'Equate the arguments, but check the domain: both arguments must be positive.'),
+        sol: [
+          same2('$x^2-' + c + '=' + mx + '\\Rightarrow x^2-' + mx + '-' + c + '=0$.'),
+          same2('$x_1=' + r1 + ',\\ x_2=' + r2 + '$.'),
+          L('Verificare: pentru $x_2=' + r2 + '$ argumentul $' + mx + '<0$ — rădăcină străină.', 'Проверка: при $x_2=' + r2 + '$ аргумент $' + mx + '<0$ — посторонний корень.', 'Check: for $x_2=' + r2 + '$ the argument $' + mx + '<0$ — an extraneous root.')
+        ],
+        barem: BAREM_EQ,
+        res: xx => lhs.f(xx) - rhs.f(xx), scan: [-12, 12], step: 0.002
+      };
+    }
+  };
+
+  /* log_b(x+a) = 2·log_b x  (экзамен 2026) */
+  const famEqSq = {
+    id: 'logeq-sq', lvl: 3, exam: true,
+    gen(r) {
+      const b = r.pick([new Fr(2), new Fr(3), new Fr(5)]), r1 = r.int(2, 6), a = r1 * (r1 - 1);
+      const lhs = log(b, add(X, a)), rhs = mul(K(2), log(b, X));
+      return {
+        sig: 'lsq:' + b.txt() + ':' + a,
+        text: join2(SOLVE_EQ, same2('$' + rel(lhs, '=', rhs) + '$.')),
+        fields: answerRoots([new Fr(r1)]),
+        hint: L('Folosiți $2\\log_a x=\\log_a x^2$ (pentru $x>0$) și egalați argumentele.', 'Используйте $2\\log_a x=\\log_a x^2$ (при $x>0$) и приравняйте аргументы.', 'Use $2\\log_a x=\\log_a x^2$ (for $x>0$) and equate the arguments.'),
+        sol: [
+          same2('$x+' + a + '>0,\\ x>0\\Rightarrow x>0$.'),
+          same2('$x+' + a + '=x^2\\Rightarrow x^2-x-' + a + '=0$.'),
+          same2('$x_1=' + r1 + ',\\ x_2=' + (1 - r1) + '$.'),
+          L('$x_2<0$ nu convine, deci $x=' + r1 + '$.', '$x_2<0$ не удовлетворяет ОДЗ, значит $x=' + r1 + '$.', '$x_2<0$ is outside the domain, so $x=' + r1 + '$.')
+        ],
+        barem: BAREM_EQ,
+        res: xx => lhs.f(xx) - rhs.f(xx), scan: [-12, 12], step: 0.002
+      };
+    }
+  };
+
+  /* (log_b x)² − S·log_b x + P = 0 */
+  const famEqSub = {
+    id: 'logeq-sub', lvl: 3, exam: true,
+    gen(r) {
+      const b = r.pick([new Fr(2), new Fr(3), new Fr(5), new Fr(10)]);
+      const t1 = r.int(-2, 3), t2 = r.int(t1 + 1, 4);
+      const S = t1 + t2, Pc = t1 * t2;
+      const lg = log(b, X);
+      let e = pow(lg, 2);
+      e = S === 0 ? e : (S > 0 ? sub(e, mul(K(Math.abs(S)), lg)) : add(e, mul(K(Math.abs(S)), lg)));
+      e = Pc === 0 ? e : (Pc > 0 ? add(e, K(Pc)) : sub(e, K(-Pc)));
+      const roots = [frPow(b, t1), frPow(b, t2)];
+      return {
+        sig: 'lsub:' + e.t,
+        text: join2(SOLVE_EQ, same2('$' + rel(e, '=', 0) + '$.')),
+        fields: answerRoots(roots),
+        hint: L('Notați $t=\\log_{' + baseTex(b) + '}x$ și rezolvați ecuația pătratică în $t$.', 'Обозначьте $t=\\log_{' + baseTex(b) + '}x$ и решите квадратное уравнение относительно $t$.', 'Let $t=\\log_{' + baseTex(b) + '}x$ and solve the quadratic in $t$.'),
+        sol: [
+          same2('$x>0$; $t=\\log_{' + baseTex(b) + '}x$.'),
+          same2('$t^2' + (S === 0 ? '' : (S > 0 ? '-' : '+') + (Math.abs(S) === 1 ? '' : Math.abs(S)) + 't') + (Pc === 0 ? '' : (Pc > 0 ? '+' : '-') + Math.abs(Pc)) + '=0\\Rightarrow t_1=' + t1 + ',\\ t_2=' + t2 + '$.'),
+          same2('$x_1=' + baseTex(b) + '^{' + t1 + '}=' + roots[0].tex() + ',\\ x_2=' + baseTex(b) + '^{' + t2 + '}=' + roots[1].tex() + '$.')
+        ],
+        barem: BAREM_EQ,
+        res: xx => e.f(xx),
+        // корни могут быть большими (10^4): ищем в шкале u = log_b x и возвращаем x
+        rootsOverride: () => G.scanRoots(u => e.f(Math.pow(b.num(), u)), -6, 6, 0.002).map(u => Math.pow(b.num(), u))
+      };
+    }
+  };
+
   const th = (h, p) => ({ h, p });
   C.registerTopic({
     id: 'log-ineq',
     n: 5,
-    title: L('Inecuații logaritmice', 'Логарифмические неравенства', 'Logarithmic inequalities'),
+    title: L('Ecuații și inecuații logaritmice', 'Логарифмические уравнения и неравенства', 'Logarithmic equations and inequalities'),
     max: 8,
-    families: [fam1, fam2, fam3],
+    families: [fam1, famEqLin, fam2, famEqSum, famEqSame, fam3, famEqSq, famEqSub],
     theory: [
       th(L('1. Domeniul', '1. ОДЗ', '1. Domain'),
         L('Argumentul logaritmului este strict pozitiv: $\\log_a f(x)$ există dacă $f(x)>0$, iar baza $a>0$, $a\\ne1$.',
@@ -183,7 +335,11 @@
         L('$\\log_{1/a}x=-\\log_a x$, $\\ c=\\log_a a^c$, $\\ \\log_a b^c=c\\log_a b$.',
           '$\\log_{1/a}x=-\\log_a x$, $\\ c=\\log_a a^c$, $\\ \\log_a b^c=c\\log_a b$.',
           '$\\log_{1/a}x=-\\log_a x$, $\\ c=\\log_a a^c$, $\\ \\log_a b^c=c\\log_a b$.')),
-      th(L('4. Răspunsul', '4. Ответ', '4. The answer'),
+      th(L('4. Ecuații logaritmice', '4. Логарифмические уравнения', '4. Logarithmic equations'),
+        L('Mai întâi domeniul. $\\log_a u=\\log_a v\\iff u=v$ (cu $u>0,\\ v>0$), $\\ \\log_a u=k\\iff u=a^k$. După rezolvare verificați rădăcinile: cele din afara domeniului sunt străine. Pentru $\\log_a^2x$ folosiți substituția $t=\\log_a x$.',
+          'Сначала ОДЗ. $\\log_a u=\\log_a v\\iff u=v$ (при $u>0,\\ v>0$), $\\ \\log_a u=k\\iff u=a^k$. После решения проверьте корни: не входящие в ОДЗ — посторонние. Для $\\log_a^2x$ используйте замену $t=\\log_a x$.',
+          'Domain first. $\\log_a u=\\log_a v\\iff u=v$ (with $u>0,\\ v>0$), $\\ \\log_a u=k\\iff u=a^k$. After solving check the roots: those outside the domain are extraneous. For $\\log_a^2x$ use $t=\\log_a x$.')),
+      th(L('5. Răspunsul', '5. Ответ', '5. The answer'),
         L('Răspunsul se scrie ca reuniune de intervale: $(0;\\tfrac13]\\cup[1;\\tfrac43)$. Introduceți-l ca <code>(0;1/3]∪[1;4/3)</code> (tasta ∪ sau litera U).',
           'Ответ записывается объединением промежутков: $(0;\\tfrac13]\\cup[1;\\tfrac43)$. Вводите его как <code>(0;1/3]∪[1;4/3)</code> (кнопка ∪ или буква U).',
           'The answer is a union of intervals: $(0;\\tfrac13]\\cup[1;\\tfrac43)$. Type it as <code>(0;1/3]∪[1;4/3)</code> (the ∪ key or the letter U).'))

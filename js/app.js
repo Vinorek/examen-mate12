@@ -23,12 +23,11 @@
     check: C.L('Verifică', 'Проверить', 'Check'), hint: C.L('Indiciu', 'Подсказка', 'Hint'), solution: C.L('Rezolvare', 'Решение', 'Solution'),
     next: C.L('Următoarea', 'Следующая', 'Next'), answer: C.L('Răspuns', 'Ответ', 'Answer'),
     ok: C.L('Corect!', 'Верно!', 'Correct!'),
-    bad: C.L('Incorect. Verificați domeniul și capetele intervalelor (paranteze rotunde sau pătrate).', 'Неверно. Проверьте ОДЗ и концы промежутков (круглые или квадратные скобки).', 'Not correct. Check the domain and the interval endpoints (round or square brackets).'),
-    syntax: C.L('Nu înțeleg formatul. Exemplu: (0;1/3]∪[1;4/3)', 'Не понимаю формат. Пример: (0;1/3]∪[1;4/3)', 'Unrecognised format. Example: (0;1/3]∪[1;4/3)'),
+    bad: C.L('Incorect. Verificați condițiile de existență, rădăcinile străine și forma răspunsului.', 'Неверно. Проверьте ОДЗ, посторонние корни и форму записи ответа.', 'Not correct. Check the domain, extraneous roots and the form of the answer.'),
+    syntax: C.L('Nu înțeleg formatul. Exemplu: ', 'Не понимаю формат. Пример: ', 'Unrecognised format. Example: '),
     empty: C.L('Introduceți răspunsul.', 'Введите ответ.', 'Enter an answer.'),
     barem: C.L('Barem — bifați etapele pe care le-ați făcut', 'Барем — отметьте этапы, которые вы выполнили', 'Marking scheme — tick the steps you did'),
     score: C.L('Punctaj', 'Баллы', 'Score'), home: C.L('Toate temele', 'Все темы', 'All topics'),
-    placeholder: C.L('răspuns, ex. (0;1/3]∪[1;4/3)', 'ответ, напр. (0;1/3]∪[1;4/3)', 'answer, e.g. (0;1/3]∪[1;4/3)'),
     copyLink: C.L('Copiază linkul', 'Скопировать ссылку', 'Copy link'), copied: C.L('Copiat', 'Скопировано', 'Copied'),
     footer: C.L('Proiect educațional. Itemii din examene aparțin Agenției Naționale pentru Curriculum și Evaluare.', 'Учебный проект. Задания экзаменов принадлежат Национальному агентству по куррикулуму и оцениванию.', 'Educational project. Exam items belong to the National Agency for Curriculum and Assessment.')
   };
@@ -41,6 +40,17 @@
   const t = k => U[k][S.lang];
   const lt = o => o[S.lang];
 
+  /* примеры ввода и клавиатура по типам ответа */
+  const EXAMPLE = { set: '(0;1/3]∪[1;4/3)', nums: '{-2/3; 1}', num: '-8,  1/3,  2√3', cplx: '1/2-3i', cplxs: '2+i; -2-i', poly: 'x^2+2x-1', choice: '' };
+  const KEYS = {
+    set: ['(', ')', '[', ']', ';', '∪', '∞', '/', '-', '√', 'π', '{', '}'],
+    nums: ['{', '}', ';', '/', '-', '√', 'π', '^'],
+    num: ['/', '-', '√', 'π', '^', '(', ')'],
+    cplx: ['i', '+', '-', '/', '√', '(', ')'],
+    cplxs: ['i', ';', '+', '-', '/', '√', '(', ')'],
+    poly: ['x', '^', '+', '-', '*', '/', '(', ')']
+  };
+
   /* ---------- математика (KaTeX) ---------- */
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   function M(str) {
@@ -49,6 +59,8 @@
       try { return window.katex.renderToString(seg, { throwOnError: false, output: 'html' }); } catch (e) { return esc(seg); }
     }).join('');
   }
+
+  const flabel = f => (typeof f.label === 'string' ? M('$' + f.label + '$') : esc(lt(f.label)));
 
   /* ---------- тема оформления ---------- */
   function applyTheme() {
@@ -115,7 +127,7 @@
       function bump(field) { const a = progAll(); const p = a[id] || { solved: 0, tried: 0 }; p[field]++; a[id] = p; store.set('m12-prog', a); }
       function newProblem() {
         st.p = C.nthProblem(topic, st.code, st.n, st.lvl);
-        st.revealed = false; st.counted = false; st.status = null; st.value = ''; st.baremOn = {};
+        st.revealed = false; st.counted = false; st.status = null; st.values = []; st.statuses = null; st.baremOn = {};
         sync();
       }
       function sync() { history.replaceState(null, '', '?t=' + id + '&code=' + st.code + '&lvl=' + st.lvl); }
@@ -136,19 +148,22 @@
           '<div class="barem"><b>' + t('barem') + '</b>' + p.barem.map((b, i) =>
             '<label><input type="checkbox" data-b="' + i + '"' + (st.baremOn[i] ? ' checked' : '') + '><span>' + M(lt(b.t)) + ' <b>(' + b.pts + ')</b></span></label>').join('') +
           '<div class="score">' + t('score') + ': ' + got + ' / ' + max + '</div></div>' +
-          '<div class="answerline">' + t('answer') + ': ' + M('$' + C.fieldAnsTex(p.fields[0]) + '$') + '</div>';
+          '<div class="answerline">' + t('answer') + ': ' + p.fields.map(f => (typeof f.label === 'string' ? M('$' + f.label + ' ' + C.fieldAnsTex(f) + '$') : esc(lt(f.label)) + ' ' + M('$' + C.fieldAnsTex(f) + '$'))).join(' &nbsp; ') + '</div>';
       }
       function trainHtml() {
         const p = st.p, pr = getProg();
         const lvls = [1, 2, 3, 'exam'].map(l => '<button class="lv' + (st.lvl === l ? ' on' : '') + '" data-lv="' + l + '">' + (l === 'exam' ? t('exam') : t('level') + ' ' + l) + '</button>').join('');
-        const f = p.fields[0];
-        const keys = ['(', ')', '[', ']', ';', '∪', '/', '-', '∞', '√', 'π'];
+        const keys = [];
+        p.fields.forEach(f => (KEYS[f.type] || []).forEach(k => { if (!keys.includes(k)) keys.push(k); }));
+        const fieldsHtml = p.fields.map((f, i) => {
+          const cls = st.statuses && st.statuses[i] === true ? ' ok' : st.statuses && st.statuses[i] === false ? ' bad' : '';
+          return '<div class="pfields"><span class="ptext">' + flabel(f) + '</span><input class="ans' + cls + '" data-f="' + i + '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(EXAMPLE[f.type] || '') + '" value="' + esc((st.values && st.values[i]) || '') + '"></div>';
+        }).join('');
         return '<div class="levels">' + lvls + '</div>' +
           '<div class="row"><span>' + t('variant') + ':</span><input class="code" id="code" maxlength="8" value="' + st.code + '" aria-label="code"> ' +
           '<button class="btn alt" id="newVar">' + t('newVar') + '</button><button class="btn alt" id="copy">' + t('copyLink') + '</button>' +
           '<span class="stat">' + t('solved') + ': ' + pr.solved + '</span></div>' +
-          '<div class="card"><div class="sub">' + t('task') + ' ' + st.n + '</div><div class="ptext">' + M(lt(p.text)) + '</div>' +
-          '<div class="pfields"><span class="ptext">' + M('$' + f.label + '$') + '</span><input class="ans' + (st.status === true ? ' ok' : st.status === false ? ' bad' : '') + '" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('placeholder')) + '" value="' + esc(st.value) + '"></div>' +
+          '<div class="card"><div class="sub">' + t('task') + ' ' + st.n + '</div><div class="ptext">' + M(lt(p.text)) + '</div>' + fieldsHtml +
           '<div class="keypad">' + keys.map(k => '<button data-k="' + k + '">' + k + '</button>').join('') + '</div>' +
           '<div class="row"><button class="btn" id="check">' + t('check') + '</button><button class="btn alt" id="hint">' + t('hint') + '</button><button class="btn alt" id="sol">' + t('solution') + '</button><button class="btn alt" id="next">' + t('next') + ' →</button></div>' +
           '<div id="fb"></div><div id="hintbox"></div><div id="solbox">' + (st.revealed ? solHtml() : '') + '</div></div>';
@@ -172,7 +187,9 @@
       }
       function bindTrain() {
         const $ = s => document.getElementById(s);
-        const ans = $('ans');
+        const inputs = [...document.querySelectorAll('input.ans')];
+        let focused = inputs[0];
+        inputs.forEach(inp => { inp.onfocus = () => { focused = inp; }; });
         document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { st.lvl = b.dataset.lv === 'exam' ? 'exam' : +b.dataset.lv; st.n = 1; newProblem(); draw(); });
         $('newVar').onclick = () => { st.code = C.randomCode(6); st.n = 1; newProblem(); draw(); };
         $('code').onchange = e => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v) { st.code = v; st.n = 1; newProblem(); draw(); } };
@@ -181,22 +198,26 @@
           try { navigator.clipboard.writeText(url); $('copy').textContent = t('copied'); } catch (e) { prompt('', url); }
         };
         document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-          const a = ans, s0 = a.selectionStart, e0 = a.selectionEnd;
+          const a = focused, s0 = a.selectionStart, e0 = a.selectionEnd;
           a.value = a.value.slice(0, s0) + b.dataset.k + a.value.slice(e0);
           a.focus(); a.selectionStart = a.selectionEnd = s0 + b.dataset.k.length;
         });
         const doCheck = () => {
-          st.value = ans.value;
-          const r = C.checkField(st.p.fields[0], ans.value);
-          if (r.err) { setFb('bad', t(r.err)); return; }
+          st.values = inputs.map(i => i.value);
+          const rs = st.p.fields.map((f, i) => C.checkField(f, st.values[i]));
+          const bad = rs.findIndex(r => r.err);
+          if (bad >= 0) { setFb('bad', t(rs[bad].err) + (rs[bad].err === 'syntax' ? EXAMPLE[st.p.fields[bad].type] : '')); return; }
           bump('tried');
-          st.status = r.ok; ans.className = 'ans ' + (r.ok ? 'ok' : 'bad');
-          if (r.ok) { if (!st.revealed && !st.counted) { bump('solved'); st.counted = true; } setFb('good', '✓ ' + t('ok')); }
+          st.statuses = rs.map(r => r.ok);
+          const all = rs.every(r => r.ok);
+          st.status = all;
+          inputs.forEach((inp, i) => { inp.className = 'ans ' + (rs[i].ok ? 'ok' : 'bad'); });
+          if (all) { if (!st.revealed && !st.counted) { bump('solved'); st.counted = true; } setFb('good', '✓ ' + t('ok')); }
           else setFb('bad', t('bad'));
           const sv = document.querySelector('.stat'); if (sv) sv.textContent = t('solved') + ': ' + getProg().solved;
         };
         $('check').onclick = doCheck;
-        ans.onkeydown = e => { if (e.key === 'Enter') doCheck(); };
+        inputs.forEach(inp => { inp.onkeydown = e => { if (e.key === 'Enter') doCheck(); }; });
         $('hint').onclick = () => { $('hintbox').innerHTML = '<div class="hintbox">' + M(lt(st.p.hint)) + '</div>'; };
         $('sol').onclick = () => {
           st.revealed = true;
