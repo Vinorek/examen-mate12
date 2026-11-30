@@ -69,6 +69,7 @@ function checkText(where, o) {
     const s = o[l];
     if (typeof s !== 'string' || !s.length) return fail(where + ' empty [' + l + ']');
     if (bad.test(s)) fail(where + ' garbage [' + l + ']: ' + s.slice(0, 140));
+    if (/\{u[23]?\}/.test(s)) fail(where + ' unreplaced unit placeholder [' + l + ']: ' + s.slice(0, 140));
     if ((s.match(/\$/g) || []).length % 2) fail(where + ' odd $ count [' + l + ']: ' + s.slice(0, 140));
     // потерянный обратный слэш в формуле: \le -> le, \Rightarrow -> Rightarrow и т.п.
     s.split('$').forEach((seg, i) => { if (i % 2 && /(?<![\\a-zA-Z])(Rightarrow|frac|cup|pm|ge|le|infty|cdot|sqrt|log|sin|cos|tan|ne|iff|in|pi|alpha|varnothing)(?![a-zA-Z])/.test(seg.replace(/\\[a-zA-Z]+/g, ''))) fail(where + ' lost backslash [' + l + ']: ' + seg.slice(0, 100)); });

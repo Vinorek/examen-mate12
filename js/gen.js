@@ -197,7 +197,36 @@
   /* дробь u/v несократимая из малых чисел */
   const smallFr = (r, maxN, maxD) => { for (;;) { const n = r.int(1, maxN), d = r.int(1, maxD); const f = new Fr(n, d); if (f.d === d && f.n === n) return f; } };
 
-  const Gen = { texToTxt, same, join, SOLVE_R, SOLVE_I, COMPUTE, pick1, smallFr, Ex, E, K, X, add, sub, neg, mul, div, pow, sqrt, abs, sin, cos, tg, ctg, ln, log, REL, FLIP, rel, cmp, wrap, decTex,
+  /* ---------- точные ответы вида q·√m·π ---------- */
+  function exactVal(q, m, pi) {
+    q = F(q); m = m || 1;
+    let s = 1, mm = m;
+    for (let k = 2; k * k <= mm; k++) while (mm % (k * k) === 0) { mm /= k * k; s *= k; }
+    q = q.mul(s);
+    if (q.n === 0) return new Fr(0);
+    if (mm === 1 && !pi) return q;
+    const sign = q.n < 0 ? '-' : '', an = Math.abs(q.n), d = q.d;
+    const body = (an === 1 ? '' : String(an)) + (mm > 1 ? '\\sqrt{' + mm + '}' : '') + (pi ? '\\pi' : '') || '1';
+    const tex = sign + (d === 1 ? body : '\\frac{' + body + '}{' + d + '}');
+    const parts = []; if (an !== 1) parts.push(String(an)); if (mm > 1) parts.push('√' + mm); if (pi) parts.push('π');
+    const bt = parts.length ? parts.join('*') : '1';
+    const txt = sign + (d === 1 ? bt : bt + '/' + d);
+    return new C.R(q.num() * (mm > 1 ? Math.sqrt(mm) : 1) * (pi ? Math.PI : 1), tex, txt);
+  }
+  /* √(n/d) точно */
+  const radical = f => { f = F(f); return exactVal(new Fr(1, f.d), f.n * f.d); };
+  const isSquare = n => n >= 0 && Math.round(Math.sqrt(n)) ** 2 === n;
+  /* безквадратная часть числа: sqfree(72) = 2 (72 = 36·2) */
+  const sqfree = n => { n = Math.abs(Math.round(n)); let m = n; for (let k = 2; k * k <= m; k++) while (m % (k * k) === 0) m /= k * k; return m; };
+  /* «красивый» корень из дроби: безквадратная часть n·d небольшая */
+  const niceRad = f => { f = F(f); return sqfree(f.n * f.d) <= 70; };
+  /* текст с единицами длины: {u} см, {u2} см², {u3} см³ */
+  const UL = (ro, ru, en) => C.L(
+    ro.replace(/\{u2\}/g, 'cm$^2$').replace(/\{u3\}/g, 'cm$^3$').replace(/\{u\}/g, 'cm'),
+    ru.replace(/\{u2\}/g, 'см$^2$').replace(/\{u3\}/g, 'см$^3$').replace(/\{u\}/g, 'см'),
+    en.replace(/\{u2\}/g, 'cm$^2$').replace(/\{u3\}/g, 'cm$^3$').replace(/\{u\}/g, 'cm'));
+
+  const Gen = { exactVal, radical, isSquare, sqfree, niceRad, UL, texToTxt, same, join, SOLVE_R, SOLVE_I, COMPUTE, pick1, smallFr, Ex, E, K, X, add, sub, neg, mul, div, pow, sqrt, abs, sin, cos, tg, ctg, ln, log, REL, FLIP, rel, cmp, wrap, decTex,
     buildSet, scanRoots, P, polyEval, polyEvalNum, polyTex, polyTxt, synth, polyFromRoots, polyDeriv };
   C.gen = Gen;
   root.Gen = Gen;
