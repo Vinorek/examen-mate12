@@ -41,9 +41,9 @@
       L('Limită, tangentă, extreme, asimptote.', 'Предел, касательная, экстремумы, асимптоты.', 'Limit, tangent line, extrema, asymptotes.')),
     T('integral', 16, '∫', true, ANA, L('Integrala', 'Интеграл', 'Integral'),
       L('Primitivă, aria figurii, volumul corpului de rotație.', 'Первообразная, площадь фигуры, объём тела вращения.', 'Antiderivative, area, volume of revolution.')),
-    T('probability', 17, 'P', false, COM, L('Probabilități', 'Вероятность', 'Probability'),
+    T('probability', 17, 'P', true, COM, L('Probabilități', 'Вероятность', 'Probability'),
       L('Numere din cifre, zaruri, echipe, „cel puțin k”.', 'Числа из цифр, кости, команды, «по крайней мере k».', 'Numbers from digits, dice, teams, “at least k”.')),
-    T('binomial', 18, 'Cₙᵏ', false, COM, L('Binomul lui Newton', 'Бином Ньютона', 'Binomial theorem'),
+    T('binomial', 18, 'Cₙᵏ', true, COM, L('Binomul lui Newton', 'Бином Ньютона', 'Binomial theorem'),
       L('Termen cu putere dată, termen mijlociu, termeni raționali.', 'Член с заданной степенью, средний член, рациональные члены.', 'Term with a given power, middle term, rational terms.'))
   ];
 })(typeof window !== 'undefined' ? window : globalThis);
