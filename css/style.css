@@ -1,0 +1,81 @@
+:root{
+  --bg:#f5f7fb;--bg2:#e9eef9;--surface:#fff;--ink:#0f1b33;--muted:#5b6780;--line:#dde4f0;
+  --brand:#2f5bff;--brand2:#12b5a6;--accent:#ff8a3d;--ring:rgba(47,91,255,.28);
+  --ok:#16a34a;--okbg:#e8f7ee;--bad:#e11d48;--badbg:#fdecef;--warn:#f59e0b;--warnbg:#fff6e0;
+  --shadow:0 1px 2px rgba(15,27,51,.06),0 8px 24px rgba(15,27,51,.06);
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0b1220;--bg2:#101a30;--surface:#131e36;--ink:#eef2fb;--muted:#9aa8c4;--line:#22304f;
+  --brand:#7a96ff;--brand2:#3ad1c2;--accent:#ffa566;--ring:rgba(122,150,255,.35);
+  --ok:#4ade80;--okbg:#10301f;--bad:#fb7185;--badbg:#3a1520;--warn:#fbbf24;--warnbg:#33290d;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);}}
+:root[data-theme=dark]{
+  --bg:#0b1220;--bg2:#101a30;--surface:#131e36;--ink:#eef2fb;--muted:#9aa8c4;--line:#22304f;
+  --brand:#7a96ff;--brand2:#3ad1c2;--accent:#ffa566;--ring:rgba(122,150,255,.35);
+  --ok:#4ade80;--okbg:#10301f;--bad:#fb7185;--badbg:#3a1520;--warn:#fbbf24;--warnbg:#33290d;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;
+  background-image:radial-gradient(900px 500px at 85% -10%,color-mix(in srgb,var(--brand) 14%,transparent),transparent 60%),radial-gradient(700px 420px at -5% 10%,color-mix(in srgb,var(--brand2) 12%,transparent),transparent 60%);background-attachment:fixed}
+a{color:var(--brand)}
+.board{max-width:1040px;margin:0 auto;padding:0 16px 32px}
+header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;margin:0 -16px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font:700 18px Georgia,serif}
+.brand b{display:block;line-height:1.2}.brand small{display:block;color:var(--muted);font-size:.75rem}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;box-shadow:var(--shadow)}
+.chip{border:0;background:transparent;color:var(--muted);border-radius:999px;padding:6px 12px;font:600 .8rem inherit;font-family:inherit;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;background:var(--brand);color:#fff;border:1px solid transparent;border-radius:12px;padding:10px 18px;font:700 .92rem inherit;font-family:inherit;cursor:pointer;text-decoration:none}
+.btn:hover{filter:brightness(1.07)}
+.btn.alt{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+:is(.chip,.btn,.tab,.gcard,.opt,.lv):focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+h1{font-size:clamp(1.6rem,4.5vw,2.4rem);line-height:1.12;letter-spacing:-.025em;margin:22px 0 8px}
+h2{font-size:1.3rem;margin:0 0 8px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 16px}
+.sect{margin:26px 0 8px;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px}
+.gcard{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;color:inherit;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
+a.gcard:hover{transform:translateY(-3px);border-color:var(--brand)}
+.gcard.soon{opacity:.6}
+.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:700 1.05rem Georgia,serif;background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand)}
+.gcard b{font-size:1.02rem}.gcard span.d{color:var(--muted);font-size:.88rem}
+.tag{align-self:flex-start;font-size:.72rem;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--bg2);color:var(--muted)}
+.tag.live{background:var(--okbg);color:var(--ok)}
+.bar{height:6px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 16px;padding:4px;background:var(--bg2);border-radius:14px;width:fit-content;max-width:100%}
+.tab{border:0;background:transparent;color:var(--muted);padding:8px 16px;border-radius:10px;cursor:pointer;font:600 .9rem inherit;font-family:inherit}
+.tab.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 14px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 6px;font-size:1.02rem}
+.levels{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.lv{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer;font:600 .85rem inherit;font-family:inherit;color:var(--muted)}
+.lv.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.stat{display:inline-block;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700;font-size:.85rem}
+.code{font:700 .95rem "DejaVu Sans Mono",Consolas,monospace;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:4px 8px;width:9ch;text-transform:uppercase;color:var(--ink)}
+.ptext{font-size:1.08rem;line-height:1.7}
+.pfields{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px;align-items:center}
+input.ans{flex:1;min-width:200px;max-width:420px;border:1px solid var(--line);border-bottom:3px solid var(--brand);background:var(--bg);color:var(--ink);font:600 1.1rem "DejaVu Sans Mono",Consolas,monospace;padding:8px 10px;border-radius:8px;outline:0}
+input.ans:focus{box-shadow:0 0 0 3px var(--ring)}
+input.ans.ok{border-color:var(--ok);background:var(--okbg)}input.ans.bad{border-color:var(--bad);background:var(--badbg)}
+.keypad{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.keypad button{min-width:42px;height:40px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font-size:1.05rem;cursor:pointer;font-family:inherit}
+.keypad button:hover{border-color:var(--brand)}
+.fb{margin-top:10px;font-weight:600}.fb.bad{color:var(--bad)}.fb.good{color:var(--ok)}
+.sol{margin-top:12px;background:var(--warnbg);border-left:4px solid var(--warn);border-radius:10px;padding:10px 16px}
+.sol ol{margin:6px 0 0;padding-left:20px}.sol li{margin:6px 0}
+.hintbox{margin-top:12px;background:var(--okbg);border-left:4px solid var(--ok);border-radius:10px;padding:8px 14px}
+.barem{margin-top:12px;border:1px dashed var(--line);border-radius:12px;padding:10px 14px}
+.barem label{display:flex;gap:10px;align-items:flex-start;padding:4px 0;cursor:pointer}
+.barem .score{font-weight:800;margin-top:6px}
+.answerline{margin-top:10px;font-weight:700}
+code{background:var(--bg2);border-radius:6px;padding:1px 6px}
+.th p{margin:4px 0 14px}
+footer{color:var(--muted);text-align:center;font-size:.8rem;padding:24px 6px 0}
+@media(max-width:560px){.tools{width:100%;justify-content:space-between}}
