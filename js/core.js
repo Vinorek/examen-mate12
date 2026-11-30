@@ -169,7 +169,8 @@
   const REAL = {
     from: v => v, add: (a, b) => a + b, sub: (a, b) => a - b, mul: (a, b) => a * b, div: (a, b) => a / b,
     neg: a => -a, pow: (a, k) => Math.pow(a, k), sqrt: a => { if (a < 0) throw new Error('syntax'); return Math.sqrt(a); },
-    ok: a => !Number.isNaN(a), toReal: a => a
+    ok: a => !Number.isNaN(a), toReal: a => a,
+    fn: (nm, a) => ({ sin: Math.sin, cos: Math.cos, tan: Math.tan, tg: Math.tan, ctg: x => 1 / Math.tan(x), cot: x => 1 / Math.tan(x), ln: x => (x > 0 ? Math.log(x) : NaN), exp: Math.exp, abs: Math.abs })[nm](a)
   };
   const CPLX = {
     from: v => [v, 0], add: (a, b) => [a[0] + b[0], a[1] + b[1]], sub: (a, b) => [a[0] - b[0], a[1] - b[1]],
@@ -188,6 +189,7 @@
     const startsAtom = () => {
       const c = peek();
       if (c === undefined) return false;
+      if (A.fn && /^(sin|cos|tan|tg|ctg|cot|ln|exp|abs)\(/.test(s.slice(p))) return true;
       return c === '(' || /[0-9.]/.test(c) || s.startsWith('sqrt', p) || s.startsWith('pi', p) || s.startsWith('inf', p) || c === 'e' ||
         (consts.i && c === 'i' && !s.startsWith('inf', p)) || (consts.x !== undefined && c === 'x');
     };
@@ -217,7 +219,7 @@
         p++;
         let neg = false;
         if (peek() === '-') { p++; neg = true; } else if (peek() === '+') p++;
-        const e = A.toReal(peek() === '(' ? (p++, (() => { const v = expr(); if (peek() !== ')') fail(); p++; return v; })()) : A.from(numberTok()));
+        const e = A.toReal(atom());
         return A.pow(b, neg ? -e : e);
       }
       return b;
@@ -227,6 +229,7 @@
       if (c === undefined) fail();
       if (c === '(') { p++; const v = expr(); if (peek() !== ')') fail(); p++; return v; }
       if (s.startsWith('sqrt', p)) { p += 4; return A.sqrt(peek() === '(' ? atom() : A.from(numberTok())); }
+      if (A.fn) { const m = /^(sin|cos|tan|tg|ctg|cot|ln|exp|abs)\(/.exec(s.slice(p)); if (m) { p += m[1].length; return A.fn(m[1], atom()); } }
       if (s.startsWith('pi', p)) { p += 2; return A.from(Math.PI); }
       if (s.startsWith('inf', p)) { p += 3; return A.from(Infinity); }
       if (consts.i && c === 'i') { p++; return [0, 1]; }
@@ -325,10 +328,11 @@
         return { ok: parseCplxAll(raw).some(c => { const got = uniqC(c); return got.length === exp.length && got.every((v, k) => Math.abs(v[0] - exp[k][0]) < 1e-6 && Math.abs(v[1] - exp[k][1]) < 1e-6); }) };
       }
       if (f.type === 'poly') {
-        const ok = POLY_PTS.every(x => { const g = parsePolyAt(raw, x), e = f.fn(x); return Math.abs(g - e) <= 1e-6 * Math.max(1, Math.abs(e)); });
+        const rawP = String(raw).replace(/^\s*(y|f\s*\(\s*x\s*\)|F\s*\(\s*x\s*\))\s*=/i, '');
+        const ok = (f.pts || POLY_PTS).every(x => { const g = parsePolyAt(rawP, x), e = f.fn(x); return Math.abs(g - e) <= 1e-6 * Math.max(1, Math.abs(e)); });
         return { ok };
       }
-      if (f.type === 'choice') return { ok: String(raw) === String(f.ans) };
+      if (f.type === 'choice') return String(raw) === '' ? { ok: false, err: 'empty' } : { ok: String(raw) === String(f.ans) };
       const v = parseExpr(raw);
       const a = aNum(f.ans);
       return { ok: Math.abs(v - a) <= 1e-6 * Math.max(1, Math.abs(a)) };
@@ -343,6 +347,7 @@
     if (f.type === 'cplx') return f.ans.txt();
     if (f.type === 'cplxs') return f.ans.map(z => z.txt()).join('; ');
     if (f.type === 'poly') return f.ansTxt;
+    if (f.type === 'choice') return String(f.ans);
     return aTxt(f.ans);
   }
   function fieldAnsTex(f) {
@@ -352,6 +357,7 @@
     if (f.type === 'cplx') return f.ans.tex();
     if (f.type === 'cplxs') return f.ans.map(z => z.tex()).join(';\\ ');
     if (f.type === 'poly') return f.ansTex;
+    if (f.type === 'choice') return String(f.ans);
     return aTex(f.ans);
   }
 

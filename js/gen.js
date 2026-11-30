@@ -226,7 +226,19 @@
     ru.replace(/\{u2\}/g, 'см$^2$').replace(/\{u3\}/g, 'см$^3$').replace(/\{u\}/g, 'см'),
     en.replace(/\{u2\}/g, 'cm$^2$').replace(/\{u3\}/g, 'cm$^3$').replace(/\{u\}/g, 'cm'));
 
-  const Gen = { exactVal, radical, isSquare, sqfree, niceRad, UL, texToTxt, same, join, SOLVE_R, SOLVE_I, COMPUTE, pick1, smallFr, Ex, E, K, X, add, sub, neg, mul, div, pow, sqrt, abs, sin, cos, tg, ctg, ln, log, REL, FLIP, rel, cmp, wrap, decTex,
+  /* ---------- численный анализ для независимой проверки ---------- */
+  const numDeriv = (f, x, h) => { h = h || 1e-5; return (f(x + h) - f(x - h)) / (2 * h); };
+  function simpson(f, a, b, n) {
+    n = n || 4000; if (n % 2) n++;
+    const h = (b - a) / n; let s = f(a) + f(b);
+    for (let i = 1; i < n; i++) s += f(a + i * h) * (i % 2 ? 4 : 2);
+    return s * h / 3;
+  }
+  /* двусторонний предел в точке x0 (оба значения должны совпасть) */
+  const limitAt = (f, x0, h) => { h = h || 1e-4; const l = f(x0 - h), r = f(x0 + h); return Math.abs(l - r) < 1e-2 * Math.max(1, Math.abs(l)) ? (l + r) / 2 : NaN; };
+  const limitInf = (f, sign) => f((sign || 1) * 1e8);
+
+  const Gen = { numDeriv, simpson, limitAt, limitInf, exactVal, radical, isSquare, sqfree, niceRad, UL, texToTxt, same, join, SOLVE_R, SOLVE_I, COMPUTE, pick1, smallFr, Ex, E, K, X, add, sub, neg, mul, div, pow, sqrt, abs, sin, cos, tg, ctg, ln, log, REL, FLIP, rel, cmp, wrap, decTex,
     buildSet, scanRoots, P, polyEval, polyEvalNum, polyTex, polyTxt, synth, polyFromRoots, polyDeriv };
   C.gen = Gen;
   root.Gen = Gen;

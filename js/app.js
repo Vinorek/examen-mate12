@@ -41,14 +41,14 @@
   const lt = o => o[S.lang];
 
   /* примеры ввода и клавиатура по типам ответа */
-  const EXAMPLE = { set: '(0;1/3]∪[1;4/3)', nums: '{-2/3; 1}', num: '-8,  1/3,  2√3', cplx: '1/2-3i', cplxs: '2+i; -2-i', poly: 'x^2+2x-1', choice: '' };
+  const EXAMPLE = { poly2: '', set: '(0;1/3]∪[1;4/3)', nums: '{-2/3; 1}', num: '-8,  1/3,  2√3', cplx: '1/2-3i', cplxs: '2+i; -2-i', poly: 'x^2+2x-1', choice: '' };
   const KEYS = {
     set: ['(', ')', '[', ']', ';', '∪', '∞', '/', '-', '√', 'π', '{', '}'],
     nums: ['{', '}', ';', '/', '-', '√', 'π', '^'],
     num: ['/', '-', '√', 'π', '^', '(', ')'],
     cplx: ['i', '+', '-', '/', '√', '(', ')'],
     cplxs: ['i', ';', '+', '-', '/', '√', '(', ')'],
-    poly: ['x', '^', '+', '-', '*', '/', '(', ')']
+    poly: ['x', '^', '+', '-', '*', '/', '(', ')', 'e', 'ln(', 'exp(', 'sin(', 'cos(']
   };
 
   /* ---------- математика (KaTeX) ---------- */
@@ -148,7 +148,7 @@
           '<div class="barem"><b>' + t('barem') + '</b>' + p.barem.map((b, i) =>
             '<label><input type="checkbox" data-b="' + i + '"' + (st.baremOn[i] ? ' checked' : '') + '><span>' + M(lt(b.t)) + ' <b>(' + b.pts + ')</b></span></label>').join('') +
           '<div class="score">' + t('score') + ': ' + got + ' / ' + max + '</div></div>' +
-          '<div class="answerline">' + t('answer') + ': ' + p.fields.map(f => (typeof f.label === 'string' ? M('$' + f.label + ' ' + C.fieldAnsTex(f) + '$') : esc(lt(f.label)) + ' ' + M('$' + C.fieldAnsTex(f) + '$'))).join(' &nbsp; ') + '</div>';
+          '<div class="answerline">' + t('answer') + ': ' + p.fields.map(f => (f.type === 'choice' ? (typeof f.label === 'string' ? M('$' + f.label + '$') : esc(lt(f.label))) + ' <b>' + esc(lt(f.options.find(o => o.v === f.ans).t)) + '</b>' : typeof f.label === 'string' ? M('$' + f.label + ' ' + C.fieldAnsTex(f) + '$') : esc(lt(f.label)) + ' ' + M('$' + C.fieldAnsTex(f) + '$'))).join(' &nbsp; ') + '</div>';
       }
       function trainHtml() {
         const p = st.p, pr = getProg();
@@ -157,6 +157,10 @@
         p.fields.forEach(f => (KEYS[f.type] || []).forEach(k => { if (!keys.includes(k)) keys.push(k); }));
         const fieldsHtml = p.fields.map((f, i) => {
           const cls = st.statuses && st.statuses[i] === true ? ' ok' : st.statuses && st.statuses[i] === false ? ' bad' : '';
+          if (f.type === 'choice') {
+            const cur = (st.values && st.values[i]) || '';
+            return '<div class="pfields"><span class="ptext">' + flabel(f) + '</span><select class="ans' + cls + '" data-f="' + i + '"><option value="">—</option>' + f.options.map(o => '<option value="' + esc(o.v) + '"' + (cur === o.v ? ' selected' : '') + '>' + esc(lt(o.t)) + '</option>').join('') + '</select></div>';
+          }
           return '<div class="pfields"><span class="ptext">' + flabel(f) + '</span><input class="ans' + cls + '" data-f="' + i + '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(EXAMPLE[f.type] || '') + '" value="' + esc((st.values && st.values[i]) || '') + '"></div>';
         }).join('');
         return '<div class="levels">' + lvls + '</div>' +
@@ -187,7 +191,7 @@
       }
       function bindTrain() {
         const $ = s => document.getElementById(s);
-        const inputs = [...document.querySelectorAll('input.ans')];
+        const inputs = [...document.querySelectorAll('.ans')];
         let focused = inputs[0];
         inputs.forEach(inp => { inp.onfocus = () => { focused = inp; }; });
         document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { st.lvl = b.dataset.lv === 'exam' ? 'exam' : +b.dataset.lv; st.n = 1; newProblem(); draw(); });
