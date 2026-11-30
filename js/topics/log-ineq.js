@@ -166,7 +166,7 @@
   const th = (h, p) => ({ h, p });
   C.registerTopic({
     id: 'log-ineq',
-    n: 4,
+    n: 5,
     title: L('Inecuații logaritmice', 'Логарифмические неравенства', 'Logarithmic inequalities'),
     max: 8,
     families: [fam1, fam2, fam3],
